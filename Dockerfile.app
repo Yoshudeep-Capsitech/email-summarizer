@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Install Tesseract and dependencies
 RUN apt-get update && \
-    apt-get install -y tesseract-ocr libgl1 && \
+    apt-get install -y tesseract-ocr libgl1 git && \
     rm -rf /var/lib/apt/lists/*
 
 COPY . .

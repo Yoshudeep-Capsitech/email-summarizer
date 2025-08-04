@@ -1,0 +1,9 @@
+FROM ollama/ollama
+
+# This line is optional but fine to keep
+RUN apt-get update && apt-get install -y wget curl && rm -rf /var/lib/apt/lists/*
+
+# CHANGE THIS LINE:
+# FROM: CMD ["sh", "-c", "ollama pull llama3:2 && ollama serve"]
+# TO:
+CMD ["serve"]

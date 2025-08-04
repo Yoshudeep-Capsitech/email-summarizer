@@ -1,0 +1,44 @@
+# app-k8s.yaml
+
+# Deployment to run the Flask application pod
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: email-summarizer
+  template:
+    metadata:
+      labels:
+        app: email-summarizer
+    spec:
+      containers:
+      - name: app
+        image: app-image:latest # The name of your Flask app image
+        imagePullPolicy: Never # Use local image, don't pull from a registry
+        ports:
+        - containerPort: 5000
+        env:
+        - name: OLLAMA_HOST
+          value: "http://ollama-service:11434"
+        - name: OLLAMA_BASE_URL # For LangChain
+          value: "http://ollama-service:11434"
+        - name: OLLAMA_MODEL
+          value: "qwen3:0.6b"
+---
+# Service to expose the Flask App outside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-service
+spec:
+  type: NodePort # Exposes the service on each Node's IP at a static port
+  externalTrafficPolicy: Local
+  selector:
+    app: email-summarizer
+  ports:
+  - port: 5000
+    targetPort: 5000

@@ -1,0 +1,63 @@
+# ollama-k8s.yaml
+
+# To store the downloaded models persistently
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi # Adjust size as needed for your models
+---
+# Deployment to run the Ollama server pod
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ollama
+  template:
+    metadata:
+      labels:
+        app: ollama
+    spec:
+      containers:
+      - name: ollama
+        image: ollama-image:latest # The name of your custom ollama image
+        imagePullPolicy: Never # Use local image, don't pull from a registry
+        ports:
+        - containerPort: 11434
+        env:
+        - name: OLLAMA_NUM_PARALLEL
+          value: "8"
+        readinessProbe:
+          tcpSocket:
+            port: 11434
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        volumeMounts:
+        - name: ollama-models-storage
+          mountPath: /root/.ollama
+      volumes:
+      - name: ollama-models-storage
+        persistentVolumeClaim:
+          claimName: ollama-models-pvc
+---
+# Service to expose Ollama inside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama-service
+spec:
+  type: ClusterIP # Only accessible within the Kubernetes cluster
+  selector:
+    app: ollama
+  ports:
+  - port: 11434
+    targetPort: 11434
